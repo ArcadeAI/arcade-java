@@ -213,9 +213,13 @@ private constructor(
                             }
                     }
             }
+            ?.toLong()
+            // The header is server-controlled, so ignore a negative or unreasonably long wait and
+            // fall back to exponential backoff.
+            ?.takeIf { it in 1..MAX_RETRY_AFTER_NANOS }
             ?.let { retryAfterNanos ->
-                // If the API asks us to wait a certain amount of time, do what it says.
-                return Duration.ofNanos(retryAfterNanos.toLong())
+                // If the API asks us to wait a reasonable amount of time, do what it says.
+                return Duration.ofNanos(retryAfterNanos)
             }
 
         // Apply exponential backoff, but not more than the max.
@@ -228,6 +232,9 @@ private constructor(
     }
 
     companion object {
+
+        /** The longest server-requested wait that is honored. */
+        private val MAX_RETRY_AFTER_NANOS = TimeUnit.SECONDS.toNanos(60)
 
         @JvmStatic fun builder() = Builder()
     }
