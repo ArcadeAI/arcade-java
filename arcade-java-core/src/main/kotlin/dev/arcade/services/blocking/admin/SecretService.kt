@@ -100,7 +100,7 @@ interface SecretService {
         fun withOptions(modifier: Consumer<ClientOptions.Builder>): SecretService.WithRawResponse
 
         /**
-         * Returns a raw HTTP response for `post /v1/admin/secrets/{secret_key}`, but is otherwise
+         * Returns a raw HTTP response for `put /v1/admin/secrets/{secret_key}`, but is otherwise
          * the same as [SecretService.create].
          */
         @MustBeClosed
