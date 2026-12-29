@@ -115,7 +115,7 @@ interface SecretServiceAsync {
         ): SecretServiceAsync.WithRawResponse
 
         /**
-         * Returns a raw HTTP response for `post /v1/admin/secrets/{secret_key}`, but is otherwise
+         * Returns a raw HTTP response for `put /v1/admin/secrets/{secret_key}`, but is otherwise
          * the same as [SecretServiceAsync.create].
          */
         fun create(

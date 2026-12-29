@@ -30,6 +30,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.parallel.ResourceLock
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
 
 @WireMockTest
@@ -508,6 +509,105 @@ internal class RetryingHttpClientTest {
         // Unparseable Retry-After falls through to exponential backoff.
         assertThat(sleeper.durations).hasSize(1)
         assertThat(sleeper.durations[0]).isBetween(Duration.ofMillis(375), Duration.ofMillis(500))
+        assertNoResponseLeaks()
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "false, Retry-After, -5",
+        "true, Retry-After, -5",
+        "false, Retry-After, 86400",
+        "true, Retry-After, 86400",
+        "false, Retry-After, 1e30",
+        "true, Retry-After, 1e30",
+        "false, Retry-After, NaN",
+        "true, Retry-After, NaN",
+        "false, Retry-After-Ms, 86400000",
+        "true, Retry-After-Ms, 86400000",
+    )
+    fun execute_withUnreasonableRetryAfter(async: Boolean, header: String, value: String) {
+        stubFor(
+            post(urlPathEqualTo("/something"))
+                .inScenario("foo")
+                .whenScenarioStateIs(Scenario.STARTED)
+                .willReturn(serviceUnavailable().withHeader(header, value))
+                .willSetStateTo("RETRY")
+        )
+        stubFor(
+            post(urlPathEqualTo("/something"))
+                .inScenario("foo")
+                .whenScenarioStateIs("RETRY")
+                .willReturn(ok())
+                .willSetStateTo("COMPLETED")
+        )
+        val sleeper = RecordingSleeper()
+        val retryingClient = retryingHttpClientBuilder(sleeper).maxRetries(1).build()
+
+        val response =
+            retryingClient.execute(
+                HttpRequest.builder()
+                    .method(HttpMethod.POST)
+                    .baseUrl(baseUrl)
+                    .addPathSegment("something")
+                    .build(),
+                async,
+            )
+
+        assertThat(response.statusCode()).isEqualTo(200)
+        // A negative or huge wait is ignored in favor of exponential backoff.
+        assertThat(sleeper.durations).hasSize(1)
+        assertThat(sleeper.durations[0]).isBetween(Duration.ofMillis(375), Duration.ofMillis(500))
+        assertNoResponseLeaks()
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "false, -5",
+        "true, -5",
+        "false, 0",
+        "true, 0",
+        "false, Infinity",
+        "true, Infinity",
+        "false, 86400000",
+        "true, 86400000",
+    )
+    fun execute_withUnreasonableRetryAfterMsAndUsableRetryAfter(
+        async: Boolean,
+        retryAfterMs: String,
+    ) {
+        stubFor(
+            post(urlPathEqualTo("/something"))
+                .inScenario("foo")
+                .whenScenarioStateIs(Scenario.STARTED)
+                .willReturn(
+                    serviceUnavailable()
+                        .withHeader("Retry-After-Ms", retryAfterMs)
+                        .withHeader("Retry-After", "10")
+                )
+                .willSetStateTo("RETRY")
+        )
+        stubFor(
+            post(urlPathEqualTo("/something"))
+                .inScenario("foo")
+                .whenScenarioStateIs("RETRY")
+                .willReturn(ok())
+                .willSetStateTo("COMPLETED")
+        )
+        val sleeper = RecordingSleeper()
+        val retryingClient = retryingHttpClientBuilder(sleeper).maxRetries(1).build()
+
+        val response =
+            retryingClient.execute(
+                HttpRequest.builder()
+                    .method(HttpMethod.POST)
+                    .baseUrl(baseUrl)
+                    .addPathSegment("something")
+                    .build(),
+                async,
+            )
+
+        assertThat(response.statusCode()).isEqualTo(200)
+        assertThat(sleeper.durations).containsExactly(Duration.ofSeconds(10))
         assertNoResponseLeaks()
     }
 

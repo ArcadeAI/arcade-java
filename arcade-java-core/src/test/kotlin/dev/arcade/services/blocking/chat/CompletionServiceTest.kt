@@ -7,12 +7,14 @@ import dev.arcade.client.okhttp.ArcadeOkHttpClient
 import dev.arcade.core.JsonValue
 import dev.arcade.models.chat.ChatMessage
 import dev.arcade.models.chat.ChatRequest
+import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 
 @ExtendWith(TestServerExtension::class)
 internal class CompletionServiceTest {
 
+    @Disabled("The Engine API no longer serves this endpoint, so the mock server can't either")
     @Test
     fun create() {
         val client =
