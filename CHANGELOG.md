@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-alpha.6 (2026-12-29)
+
+Full Changelog: [v0.1.0-alpha.5...v0.1.0-alpha.6](https://github.com/ArcadeAI/arcade-java/compare/v0.1.0-alpha.5...v0.1.0-alpha.6)
+
+### Bug Fixes
+
+* **client:** cap Retry-After waits at 60 seconds ([#22](https://github.com/ArcadeAI/arcade-java/issues/22)) ([ee250ed](https://github.com/ArcadeAI/arcade-java/commit/ee250ed069b978198ae9f6670dffa251306e9c18))
+* **client:** send `PUT` when creating an admin secret ([#22](https://github.com/ArcadeAI/arcade-java/issues/22)) ([ee250ed](https://github.com/ArcadeAI/arcade-java/commit/ee250ed069b978198ae9f6670dffa251306e9c18))
+
 ## 0.1.0-alpha.5 (2026-03-16)
 
 Full Changelog: [v0.1.0-alpha.4...v0.1.0-alpha.5](https://github.com/ArcadeAI/arcade-java/compare/v0.1.0-alpha.4...v0.1.0-alpha.5)
