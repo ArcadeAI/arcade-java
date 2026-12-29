@@ -41,7 +41,7 @@ class SecretServiceImpl internal constructor(private val clientOptions: ClientOp
         params: SecretCreateParams,
         requestOptions: RequestOptions,
     ): SecretResponse =
-        // post /v1/admin/secrets/{secret_key}
+        // put /v1/admin/secrets/{secret_key}
         withRawResponse().create(params, requestOptions).parse()
 
     override fun list(
@@ -81,7 +81,7 @@ class SecretServiceImpl internal constructor(private val clientOptions: ClientOp
             checkRequired("secretKey", params.secretKey().getOrNull())
             val request =
                 HttpRequest.builder()
-                    .method(HttpMethod.POST)
+                    .method(HttpMethod.PUT)
                     .baseUrl(clientOptions.baseUrl())
                     .addPathSegments("v1", "admin", "secrets", params._pathParam(0))
                     .body(json(clientOptions.jsonMapper, params._body()))
