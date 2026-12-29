@@ -42,7 +42,7 @@ class SecretServiceAsyncImpl internal constructor(private val clientOptions: Cli
         params: SecretCreateParams,
         requestOptions: RequestOptions,
     ): CompletableFuture<SecretResponse> =
-        // post /v1/admin/secrets/{secret_key}
+        // put /v1/admin/secrets/{secret_key}
         withRawResponse().create(params, requestOptions).thenApply { it.parse() }
 
     override fun list(
@@ -84,7 +84,7 @@ class SecretServiceAsyncImpl internal constructor(private val clientOptions: Cli
             checkRequired("secretKey", params.secretKey().getOrNull())
             val request =
                 HttpRequest.builder()
-                    .method(HttpMethod.POST)
+                    .method(HttpMethod.PUT)
                     .baseUrl(clientOptions.baseUrl())
                     .addPathSegments("v1", "admin", "secrets", params._pathParam(0))
                     .body(json(clientOptions.jsonMapper, params._body()))
