@@ -198,8 +198,10 @@ private constructor(
                     .getOrNull(0)
                     ?.toFloatOrNull()
                     ?.times(TimeUnit.MILLISECONDS.toNanos(1))
+                    ?.toLong()
+                    ?.takeIf(::isReasonableRetryAfter)
                     ?: headers.values("Retry-After").getOrNull(0)?.let { retryAfter ->
-                        retryAfter.toFloatOrNull()?.times(TimeUnit.SECONDS.toNanos(1))
+                        retryAfter.toFloatOrNull()?.times(TimeUnit.SECONDS.toNanos(1))?.toLong()
                             ?: try {
                                 ChronoUnit.NANOS.between(
                                     OffsetDateTime.now(clock),
@@ -213,10 +215,7 @@ private constructor(
                             }
                     }
             }
-            ?.toLong()
-            // The header is server-controlled, so ignore a negative or unreasonably long wait and
-            // fall back to exponential backoff.
-            ?.takeIf { it in 1..MAX_RETRY_AFTER_NANOS }
+            ?.takeIf(::isReasonableRetryAfter)
             ?.let { retryAfterNanos ->
                 // If the API asks us to wait a reasonable amount of time, do what it says.
                 return Duration.ofNanos(retryAfterNanos)
@@ -230,6 +229,11 @@ private constructor(
 
         return Duration.ofNanos((TimeUnit.SECONDS.toNanos(1) * backoffSeconds * jitter).toLong())
     }
+
+    /**
+     * The headers are server-controlled, so a zero, negative or unreasonably long wait is ignored.
+     */
+    private fun isReasonableRetryAfter(nanos: Long): Boolean = nanos in 1..MAX_RETRY_AFTER_NANOS
 
     companion object {
 

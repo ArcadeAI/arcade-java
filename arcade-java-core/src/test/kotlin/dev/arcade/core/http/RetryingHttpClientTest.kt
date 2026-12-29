@@ -560,6 +560,57 @@ internal class RetryingHttpClientTest {
         assertNoResponseLeaks()
     }
 
+    @ParameterizedTest
+    @CsvSource(
+        "false, -5",
+        "true, -5",
+        "false, 0",
+        "true, 0",
+        "false, Infinity",
+        "true, Infinity",
+        "false, 86400000",
+        "true, 86400000",
+    )
+    fun execute_withUnreasonableRetryAfterMsAndUsableRetryAfter(
+        async: Boolean,
+        retryAfterMs: String,
+    ) {
+        stubFor(
+            post(urlPathEqualTo("/something"))
+                .inScenario("foo")
+                .whenScenarioStateIs(Scenario.STARTED)
+                .willReturn(
+                    serviceUnavailable()
+                        .withHeader("Retry-After-Ms", retryAfterMs)
+                        .withHeader("Retry-After", "10")
+                )
+                .willSetStateTo("RETRY")
+        )
+        stubFor(
+            post(urlPathEqualTo("/something"))
+                .inScenario("foo")
+                .whenScenarioStateIs("RETRY")
+                .willReturn(ok())
+                .willSetStateTo("COMPLETED")
+        )
+        val sleeper = RecordingSleeper()
+        val retryingClient = retryingHttpClientBuilder(sleeper).maxRetries(1).build()
+
+        val response =
+            retryingClient.execute(
+                HttpRequest.builder()
+                    .method(HttpMethod.POST)
+                    .baseUrl(baseUrl)
+                    .addPathSegment("something")
+                    .build(),
+                async,
+            )
+
+        assertThat(response.statusCode()).isEqualTo(200)
+        assertThat(sleeper.durations).containsExactly(Duration.ofSeconds(10))
+        assertNoResponseLeaks()
+    }
+
     private fun retryingHttpClientBuilder(
         sleeper: RecordingSleeper,
         clock: Clock = Clock.systemUTC(),
